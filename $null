@@ -1,0 +1,26 @@
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+Strict-Transport-Security: max-age=15552000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+Access-Control-Allow-Origin: *
+RateLimit-Limit: 100
+RateLimit-Remaining: 98
+RateLimit-Reset: 59
+X-Cache: MISS
+Content-Type: application/json; charset=utf-8
+Content-Length: 1674
+ETag: W/"68a-wQIKrfM0EPUDcA/A/Uv2yc4wejY"
+Date: Wed, 18 Feb 2026 14:29:48 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"products":[{"_id":"699475c7eac0755842e60005","name":"Wireless Bluetooth Headphones","description":"High-quality wireless headphones with noise cancellation","price":89.99,"category":"Electronics","sku":"WBH-001","stock":150,"__v":0,"createdAt":"2026-02-17T14:05:59.593Z","updatedAt":"2026-02-17T14:05:59.593Z","available":true,"id":"699475c7eac0755842e60005"},{"_id":"699475c7eac0755842e60006","name":"USB-C Fast Charger","description":"65W fast charging with multiple port support","price":34.99,"category":"Accessories","sku":"UFC-002","stock":300,"__v":0,"createdAt":"2026-02-17T14:05:59.594Z","updatedAt":"2026-02-17T14:05:59.594Z","available":true,"id":"699475c7eac0755842e60006"},{"_id":"699475c7eac0755842e60007","name":"Mechanical Keyboard","description":"RGB mechanical keyboard with cherry switches","price":129.99,"category":"Electronics","sku":"MK-003","stock":75,"__v":0,"createdAt":"2026-02-17T14:05:59.595Z","updatedAt":"2026-02-17T14:05:59.595Z","available":true,"id":"699475c7eac0755842e60007"},{"_id":"699475c7eac0755842e60008","name":"Portable SSD 1TB","description":"Fast portable SSD with 1TB storage capacity","price":99.99,"category":"Storage","sku":"PSSD-004","stock":50,"__v":0,"createdAt":"2026-02-17T14:05:59.595Z","updatedAt":"2026-02-17T14:05:59.595Z","available":true,"id":"699475c7eac0755842e60008"},{"_id":"699475c7eac0755842e60009","name":"Webcam 4K","description":"4K resolution webcam with auto-focus","price":119.99,"category":"Electronics","sku":"WC4K-005","stock":80,"__v":0,"createdAt":"2026-02-17T14:05:59.595Z","updatedAt":"2026-02-17T14:05:59.595Z","available":true,"id":"699475c7eac0755842e60009"}],"total":11,"page":1,"limit":5}
