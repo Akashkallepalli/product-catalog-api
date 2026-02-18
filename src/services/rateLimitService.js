@@ -7,29 +7,37 @@ class RateLimitService {
     try {
       const client = getRedisClient();
       const key = `rate_limit:${identifier}`;
+
+      const windowMs = Number(config.RATE_LIMIT_WINDOW);
+      const maxRequests = Number(config.RATE_LIMIT_MAX_REQUESTS);
+      const windowSeconds = Math.ceil(windowMs / 1000);
+
       const current = await client.incr(key);
 
       if (current === 1) {
         // First request in window, set expiration
-        await client.expire(key, Math.ceil(config.RATE_LIMIT_WINDOW / 1000));
+        await client.expire(key, windowSeconds);
       }
 
-      const remaining = Math.max(0, config.RATE_LIMIT_MAX_REQUESTS - current);
-      const isLimited = current > config.RATE_LIMIT_MAX_REQUESTS;
+      const remaining = Math.max(0, maxRequests - current);
+      const isLimited = current > maxRequests;
+
+      const ttl = await client.ttl(key);
 
       logger.debug(`Rate limit check for ${identifier}:`, {
         current,
-        limit: config.RATE_LIMIT_MAX_REQUESTS,
+        limit: maxRequests,
         remaining,
         limited: isLimited,
+        ttl,
       });
 
       return {
         limited: isLimited,
         current,
-        limit: config.RATE_LIMIT_MAX_REQUESTS,
+        limit: maxRequests,
         remaining,
-        resetIn: await client.ttl(key),
+        resetIn: ttl,
       };
     } catch (error) {
       logger.error('Rate limit check error:', error);
@@ -37,8 +45,8 @@ class RateLimitService {
       return {
         limited: false,
         current: 1,
-        limit: config.RATE_LIMIT_MAX_REQUESTS,
-        remaining: config.RATE_LIMIT_MAX_REQUESTS - 1,
+        limit: Number(config.RATE_LIMIT_MAX_REQUESTS),
+        remaining: Number(config.RATE_LIMIT_MAX_REQUESTS) - 1,
         resetIn: -1,
       };
     }

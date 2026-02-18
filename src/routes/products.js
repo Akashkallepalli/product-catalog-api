@@ -1,11 +1,7 @@
 const express = require('express');
-const {
-  asyncHandler,
-  errorHandler,
-} = require('../middlewares/errorHandler');
+const { asyncHandler } = require('../middlewares/errorHandler');
 const { validatePaginationMiddleware } = require('../middlewares/validation');
 const { cacheMiddleware } = require('../middlewares/cache');
-const rateLimiterMiddleware = require('../middlewares/rateLimiter');
 const productService = require('../services/productService');
 const cacheService = require('../services/cacheService');
 const {
@@ -15,9 +11,6 @@ const {
 const logger = require('../utils/logger');
 
 const router = express.Router();
-
-// Apply rate limiting to all product routes
-router.use(rateLimiterMiddleware);
 
 // POST /api/products - Create a new product
 router.post(
@@ -36,10 +29,8 @@ router.post(
 
     const product = await productService.createProduct(value);
 
-    res.status(201).json({
-      success: true,
-      data: product,
-    });
+    // Spec: return created product object, 201
+    res.status(201).json(product);
   })
 );
 
@@ -48,7 +39,7 @@ router.get(
   '/',
   validatePaginationMiddleware,
   cacheMiddleware((req) =>
-    cacheService.generateKey('products:list', {
+    cacheService.generateKey('products:all', {
       page: req.query.page,
       limit: req.query.limit,
     })
@@ -57,9 +48,12 @@ router.get(
     const { page, limit } = req.query;
     const result = await productService.getAllProducts(page, limit);
 
+    // Spec: { products, total, page, limit }
     res.json({
-      success: true,
-      data: result,
+      products: result.products,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
     });
   })
 );
@@ -68,7 +62,7 @@ router.get(
 router.get(
   '/:id',
   cacheMiddleware((req) =>
-    cacheService.generateKey('products:detail', { id: req.params.id })
+    cacheService.generateKey('products:id', { id: req.params.id })
   ),
   asyncHandler(async (req, res) => {
     const product = await productService.getProductById(req.params.id);
@@ -81,10 +75,8 @@ router.get(
       });
     }
 
-    res.json({
-      success: true,
-      data: product,
-    });
+    // Spec: single product object
+    res.json(product);
   })
 );
 
@@ -113,10 +105,8 @@ router.put(
       });
     }
 
-    res.json({
-      success: true,
-      data: product,
-    });
+    // Spec: updated product object
+    res.json(product);
   })
 );
 
@@ -134,6 +124,7 @@ router.delete(
       });
     }
 
+    // Spec: 204 No Content
     res.status(204).send();
   })
 );

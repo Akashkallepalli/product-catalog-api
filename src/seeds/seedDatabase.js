@@ -1,8 +1,6 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
-const { connectDatabase } = require('../config/database');
 const logger = require('../utils/logger');
-const config = require('../config/environment');
+const { connectDatabase, disconnectDatabase } = require('../config/database');
 
 const sampleProducts = [
   {
@@ -89,8 +87,6 @@ const sampleProducts = [
 
 const seedDatabase = async () => {
   try {
-    await connectDatabase();
-
     const count = await Product.countDocuments();
 
     if (count === 0) {
@@ -100,17 +96,26 @@ const seedDatabase = async () => {
     } else {
       logger.info(`Database already has ${count} products, skipping seed`);
     }
-
-    await mongoose.disconnect();
   } catch (error) {
     logger.error('Seeding failed:', error);
-    process.exit(1);
+    throw error;
   }
 };
 
-// Run seed if executed directly
+// CLI usage: npm run seed
 if (require.main === module) {
-  seedDatabase();
+  (async () => {
+    try {
+      await connectDatabase();
+      await seedDatabase();
+    } catch (err) {
+      logger.error('CLI seeding failed:', err);
+      process.exit(1);
+    } finally {
+      await disconnectDatabase();
+      process.exit(0);
+    }
+  })();
 }
 
 module.exports = seedDatabase;

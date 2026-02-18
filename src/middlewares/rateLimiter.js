@@ -14,12 +14,17 @@ const rateLimiterMiddleware = async (req, res, next) => {
     });
 
     if (result.limited) {
+      const retryAfterSeconds = result.resetIn > 0 ? result.resetIn : 0;
+
+      // Spec: Retry-After header on 429
+      res.set('Retry-After', retryAfterSeconds.toString());
+
       logger.warn(`Rate limit exceeded for ${identifier}`);
       return res.status(429).json({
         success: false,
         error: 'Too Many Requests',
         message: 'Rate limit exceeded. Please try again later.',
-        retryAfter: result.resetIn,
+        retryAfter: retryAfterSeconds,
       });
     }
 

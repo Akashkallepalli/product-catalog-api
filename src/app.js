@@ -3,9 +3,10 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const bodyParser = require('body-parser');
+const mongoose = require('mongoose');
 
-const { connectDatabase } = require('./config/database');
-const { initializeRedis, closeRedis } = require('./config/redis');
+const { connectDatabase, disconnectDatabase } = require('./config/database');
+const { initializeRedis, closeRedis, getRedisClient } = require('./config/redis');
 const config = require('./config/environment');
 const logger = require('./utils/logger');
 const { errorHandler, asyncHandler } = require('./middlewares/errorHandler');
@@ -15,28 +16,56 @@ const seedDatabase = require('./seeds/seedDatabase');
 
 const app = express();
 
-// Middleware
+// Core middleware
 app.use(helmet());
 app.use(cors());
 app.use(morgan('combined'));
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
-// Health check endpoint
+// Global rate limiter (applies to all endpoints, including /health if you want)
+app.use(rateLimiterMiddleware);
+
+// Health check endpoint: actually checks MongoDB and Redis
 app.get(
   '/health',
   asyncHandler(async (req, res) => {
-    const healthStatus = {
+    const status = {
       status: 'UP',
       timestamp: new Date().toISOString(),
       services: {
         api: 'UP',
-        mongodb: 'UP',
-        redis: 'UP',
+        mongodb: 'UNKNOWN',
+        redis: 'UNKNOWN',
       },
     };
 
-    res.json(healthStatus);
+    // Mongo health
+    try {
+      const state = mongoose.connection.readyState;
+      // 1 = connected
+      status.services.mongodb = state === 1 ? 'UP' : 'DOWN';
+    } catch (err) {
+      status.services.mongodb = 'DOWN';
+    }
+
+    // Redis health
+    try {
+      const client = getRedisClient();
+      const pong = await client.ping();
+      status.services.redis = pong === 'PONG' ? 'UP' : 'DOWN';
+    } catch (err) {
+      status.services.redis = 'DOWN';
+    }
+
+    const allHealthy =
+      status.services.api === 'UP' &&
+      status.services.mongodb === 'UP' &&
+      status.services.redis === 'UP';
+
+    status.status = allHealthy ? 'UP' : 'DEGRADED';
+
+    res.status(allHealthy ? 200 : 500).json(status);
   })
 );
 
@@ -62,7 +91,7 @@ const gracefulShutdown = async (signal) => {
   server.close(async () => {
     try {
       await closeRedis();
-      await require('./config/database').disconnectDatabase();
+      await disconnectDatabase();
       logger.info('All connections closed');
       process.exit(0);
     } catch (error) {
@@ -72,7 +101,6 @@ const gracefulShutdown = async (signal) => {
   });
 };
 
-// Initialize and start server
 let server;
 
 const startServer = async () => {
@@ -83,7 +111,7 @@ const startServer = async () => {
     // Initialize Redis
     initializeRedis();
 
-    // Seed database if empty
+    // Seed database if empty (uses existing connection)
     await seedDatabase();
 
     // Start server

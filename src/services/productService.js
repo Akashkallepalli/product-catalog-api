@@ -8,7 +8,7 @@ class ProductService {
       const product = new Product(productData);
       await product.save();
 
-      // Invalidate list cache
+      // Invalidate list caches
       await cacheService.deletePattern('products:all:*');
 
       logger.info(`Product created: ${product._id}`);
@@ -21,24 +21,8 @@ class ProductService {
 
   async getProductById(id) {
     try {
-      const cacheKey = cacheService.generateKey('products:id', { id });
-      
-      // Check cache first
-      let product = await cacheService.get(cacheKey);
-      if (product) {
-        return product;
-      }
-
-      // Fetch from database
-      product = await Product.findById(id);
-      if (!product) {
-        return null;
-      }
-
-      // Cache the result
-      await cacheService.set(cacheKey, product.toJSON());
-      logger.debug(`Product fetched from DB: ${id}`);
-
+      // Pure DB read; caching handled by middleware
+      const product = await Product.findById(id);
       return product;
     } catch (error) {
       logger.error('Get product error:', error);
@@ -48,14 +32,6 @@ class ProductService {
 
   async getAllProducts(page = 1, limit = 10) {
     try {
-      const cacheKey = cacheService.generateKey('products:all', { page, limit });
-
-      // Check cache first
-      let cached = await cacheService.get(cacheKey);
-      if (cached) {
-        return cached;
-      }
-
       const skip = (page - 1) * limit;
       const [products, total] = await Promise.all([
         Product.find().skip(skip).limit(limit),
@@ -69,10 +45,6 @@ class ProductService {
         limit,
         pages: Math.ceil(total / limit),
       };
-
-      // Cache the result
-      await cacheService.set(cacheKey, result);
-      logger.debug(`Products fetched from DB: page=${page}, limit=${limit}`);
 
       return result;
     } catch (error) {
@@ -92,7 +64,7 @@ class ProductService {
         return null;
       }
 
-      // Invalidate cache
+      // Invalidate caches for this product and all lists
       const cacheKey = cacheService.generateKey('products:id', { id });
       await cacheService.delete(cacheKey);
       await cacheService.deletePattern('products:all:*');
@@ -113,7 +85,7 @@ class ProductService {
         return null;
       }
 
-      // Invalidate cache
+      // Invalidate caches for this product and all lists
       const cacheKey = cacheService.generateKey('products:id', { id });
       await cacheService.delete(cacheKey);
       await cacheService.deletePattern('products:all:*');
